@@ -1,0 +1,467 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[top=2cm,bottom=2cm,left=2.2cm,right=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{amsmath}
+
+% Palette de couleurs professionnelle
+\definecolor{primary}{HTML}{1A365D}
+\definecolor{secondary}{HTML}{2B6CB0}
+\definecolor{accent}{HTML}{2E7D32}
+\definecolor{danger}{HTML}{C53030}
+\definecolor{warning}{HTML}{DD6B20}
+\definecolor{bglight}{HTML}{F7FAFC}
+\definecolor{codebg}{HTML}{F8F9FA}
+\definecolor{darkgray}{HTML}{2D3748}
+\definecolor{bordercolor}{HTML}{E2E8F0}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primary,
+    filecolor=secondary,
+    urlcolor=secondary,
+    citecolor=primary
+}
+
+% En-têtes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{darkgray}{ENSA Khouribga --- Architecture SOA et Microservices}}
+\fancyhead[R]{\small\textcolor{darkgray}{TP 4 : Services Web et REST}}
+\fancyfoot[L]{\small\textcolor{darkgray}{API REST Produits \& OAuth 2.0}}
+\fancyfoot[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Configuration de listings
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize\color{darkgray},
+    keywordstyle=\bfseries\color{primary},
+    stringstyle=\color{accent},
+    commentstyle=\itshape\color{gray},
+    numberstyle=\tiny\color{gray},
+    numbers=left,
+    stepnumber=1,
+    numbersep=8pt,
+    tabsize=2,
+    breaklines=true,
+    breakatwhitespace=false,
+    showspaces=false,
+    showstringspaces=false,
+    frame=single,
+    rulecolor=\color{bordercolor},
+    frameround=tttt,
+    captionpos=b,
+    xleftmargin=12pt,
+    framexleftmargin=8pt
+}
+
+\lstdefinelanguage{json}{
+    string=[s]{"}{"},
+    stringstyle=\color{accent},
+    comment=[l]{:},
+    commentstyle=\color{primary}
+}
+
+% Boîtes d'alerte tcolorbox
+\tcbuselibrary{skins,breakable}
+\newtcolorbox{requestbox}[2][]{
+    enhanced,
+    colback=white,
+    colframe=secondary,
+    coltitle=white,
+    fonttitle=\bfseries\small,
+    title={Requête : #2},
+    boxrule=0.8pt,
+    arc=3pt,
+    left=8pt,right=8pt,top=6pt,bottom=6pt,
+    breakable,
+    #1
+}
+
+\newtcolorbox{responsebox}[2][]{
+    enhanced,
+    colback=bglight,
+    colframe=accent,
+    coltitle=white,
+    fonttitle=\bfseries\small,
+    title={Réponse HTTP #2},
+    boxrule=0.8pt,
+    arc=3pt,
+    left=8pt,right=8pt,top=6pt,bottom=6pt,
+    breakable,
+    #1
+}
+
+\newtcolorbox{errorbox}[2][]{
+    enhanced,
+    colback=bglight,
+    colframe=danger,
+    coltitle=white,
+    fonttitle=\bfseries\small,
+    title={Erreur HTTP #2},
+    boxrule=0.8pt,
+    arc=3pt,
+    left=8pt,right=8pt,top=6pt,bottom=6pt,
+    breakable,
+    #1
+}
+
+\begin{document}
+
+% ==================== PAGE DE GARDE ====================
+\begin{titlepage}
+    \centering
+    \vspace*{0.5cm}
+    {\Large\textbf{Université Sultan Moulay Slimane}}\\[0.2cm]
+    {\large\textbf{École Nationale des Sciences Appliquées de Khouribga}}\\[0.1cm]
+    {\small Département Génie Informatique}\\[1.5cm]
+
+    \rule{\linewidth}{1.5pt}\\[0.4cm]
+    {\Huge\bfseries\color{primary} TP 4 : Services Web et REST}\\[0.2cm]
+    {\Large\color{secondary} Conception, Sécurisation OAuth 2.0 (JWT), Tests Postman \& Documentation Swagger}\\[0.2cm]
+    \rule{\linewidth}{1.5pt}\\[2cm]
+
+    \begin{minipage}{0.48\textwidth}
+        \textbf{\large Module :}\\
+        Architecture SOA et Microservices\\[0.5cm]
+        \textbf{\large Filière :}\\
+        Génie Informatique --- TALIS
+    \end{minipage}
+    \begin{minipage}{0.48\textwidth}
+        \begin{flushright}
+            \textbf{\large Réalisé par :}\\
+            Rahmani Ibrahim\\
+            Hamza Boutklmount\\[0.5cm]
+            \textbf{\large Encadré par :}\\
+            Prof. Bouchra Karoum
+        \end{flushright}
+    \end{minipage}
+
+    \vfill
+    {\large Année Universitaire 2026--2027}\\[0.5cm]
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ==================== PARTIE I ====================
+\section{Partie I --- Service REST}
+
+\subsection{1 --- Création du projet}
+Le projet Spring Boot \texttt{produits-api} a été configuré avec les dépendances officielles requises :
+\begin{itemize}[noitemsep]
+    \item \textbf{Spring Web} (\texttt{spring-boot-starter-web}) : création de l'API RESTful.
+    \item \textbf{Spring Validation} (\texttt{spring-boot-starter-validation}) : validation des contraintes métiers (\texttt{@NotBlank}, \texttt{@Positive}, \texttt{@Min}).
+    \item \textbf{Spring Data JPA} (\texttt{spring-boot-starter-data-jpa}) : persistance relationnelle.
+    \item \textbf{H2 Database} (\texttt{h2}) : base de données mémoire pour l'exécution et les tests.
+    \item \textbf{OAuth2 Resource Server} (\texttt{spring-boot-starter-oauth2-resource-server}) : vérification des jetons JWT.
+    \item \textbf{SpringDoc OpenAPI} (\texttt{springdoc-openapi-starter-webmvc-ui:2.7.0}) : Swagger UI et spécification OpenAPI 3.
+\end{itemize}
+
+L'application démarre sur le port \textbf{8080} tel qu'indiqué dans le fichier \texttt{application.yaml} :
+\begin{lstlisting}[language=bash,caption=Vérification du démarrage sur le port 8080]
+2026-11-30T13:40:38.165+01:00  INFO 77222 --- [produits-api] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8080 (http) with context path '/'
+2026-11-30T13:40:38.176+01:00  INFO 77222 --- [produits-api] [           main] ma.example.tprest.TpRestApplication      : Started TpRestApplication in 1.88 seconds
+\end{lstlisting}
+
+\subsection{2 --- Entité Produit et Repository}
+L'entité \texttt{Produit} intègre les contraintes requises : \texttt{nom} non vide, \texttt{prix} strictement positif, \texttt{stock} supérieur ou égal à zéro, et un champ \texttt{codeInterne} exclu du JSON grâce à \texttt{@JsonIgnore}.
+
+\begin{lstlisting}[language=Java,caption=Entité Produit (extrait)]
+@Entity
+@Table(name = "produits")
+public class Produit {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "Le nom ne doit pas être vide")
+    private String nom;
+
+    @NotNull(message = "Le prix est obligatoire")
+    @Positive(message = "Le prix doit être positif")
+    private Double prix;
+
+    @NotNull(message = "Le stock est obligatoire")
+    @Min(value = 0, message = "Le stock doit être supérieur ou égal à 0")
+    private Integer stock;
+
+    @JsonIgnore
+    private String codeInterne;
+
+    // Constructeurs, Getters et Setters...
+}
+\end{lstlisting}
+
+Trois produits sont insérés dès le démarrage au sein du composant \texttt{DataInitializer} :
+\begin{lstlisting}[language=Java,caption=Initialisation de 3 produits au démarrage]
+@Bean
+public CommandLineRunner initDatabase(ProduitRepository repository) {
+    return args -> {
+        if (repository.count() == 0) {
+            repository.saveAll(List.of(
+                new Produit("PC Portable Gamer", 1299.99, 10, "INT-001"),
+                new Produit("Souris Ergonomique", 49.90, 45, "INT-002"),
+                new Produit("Ecran 4K 28 pouces", 349.50, 20, "INT-003")
+            ));
+        }
+    };
+}
+\end{lstlisting}
+
+\subsection{3 --- Opérations CRUD}
+Le contrôleur \texttt{ProduitController} implémente les routes \texttt{/api/v1/produits} (et \texttt{/produits}) conformément au tableau des méthodes et statuts :
+\begin{itemize}[noitemsep]
+    \item \texttt{GET /produits} : retourne \textbf{200 OK} avec la liste des produits.
+    \item \texttt{GET /produits/\{id\}} : retourne \textbf{200 OK} si trouvé, ou \textbf{404 Not Found} via exception.
+    \item \texttt{POST /produits} : retourne \textbf{201 Created} avec l'URI de la ressource créée, ou \textbf{400 Bad Request} si validation invalide.
+    \item \texttt{PUT /produits/\{id\}} : met à jour l'entité et renvoie \textbf{200 OK}, ou \textbf{400 / 404}.
+    \item \texttt{DELETE /produits/\{id\}} : supprime l'entité et renvoie \textbf{204 No Content}, ou \textbf{404}.
+\end{itemize}
+
+\subsection{4 --- Gestion standardisée des erreurs JSON}
+La classe \texttt{GlobalExceptionHandler} intercepte les exceptions et produit un corps JSON contenant systématiquement les quatre champs : \texttt{timestamp}, \texttt{status}, \texttt{error}, et \texttt{message}.
+
+\begin{lstlisting}[language=json,caption=Format uniforme des erreurs JSON]
+{
+  "timestamp": "2026-11-30T12:43:45.412430Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "JSON mal formé : syntaxe de requête invalide"
+}
+\end{lstlisting}
+
+\subsection{5 --- Tests JSON (JUnit)}
+Trois tests unitaires ont été implémentés dans \texttt{ProduitJsonTest} afin de valider :
+\begin{enumerate}[noitemsep]
+    \item \textbf{Sérialisation} : vérifie la présence des champs \texttt{nom}, \texttt{prix} et \texttt{stock}.
+    \item \textbf{Champ caché} : vérifie que \texttt{codeInterne} annoté avec \texttt{@JsonIgnore} est totalement absent du JSON sérialisé.
+    \item \textbf{Désérialisation} : vérifie que lors de la lecture d'un JSON injectant \texttt{codeInterne}, la valeur reste ignorée (\texttt{null}) alors que les autres champs sont hydratés.
+\end{enumerate}
+
+\begin{lstlisting}[language=bash,caption=Capture de l'exécution de mvn test]
+[INFO] --- surefire:3.5.2:test (default-test) @ produits-api ---
+[INFO] Running ma.example.tprest.ProduitJsonTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.084 s -- in ma.example.tprest.ProduitJsonTest
+[INFO] Running ma.example.tprest.TpRestApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.803 s -- in ma.example.tprest.TpRestApplicationTests
+[INFO] 
+[INFO] Results:
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+\end{lstlisting}
+
+\newpage
+
+% ==================== PARTIE II ====================
+\section{Partie II --- Sécurité OAuth 2.0}
+
+\subsection{6 --- Génération des jetons JWT (\texttt{POST /oauth/token})}
+Le contrôleur \texttt{AuthController} gère la délivrance des jetons JWT selon le grant \texttt{client\_credentials} :
+\begin{itemize}[noitemsep]
+    \item \textbf{admin-client} (secret: \texttt{admin-secret}) $\rightarrow$ scopes : \texttt{read write}.
+    \item \textbf{reader-client} (secret: \texttt{reader-secret}) $\rightarrow$ scope : \texttt{read}.
+    \item Durée de validité : \textbf{300 secondes} (\texttt{expires\_in: 300}).
+    \item Erreur \textbf{400 Bad Request} si \texttt{grant\_type} est différent de \texttt{client\_credentials}.
+    \item Erreur \textbf{401 Unauthorized} si le client ou le secret est invalide.
+\end{itemize}
+
+\begin{requestbox}{POST /oauth/token (admin-client)}
+\textbf{Headers :} \texttt{Content-Type: application/x-www-form-urlencoded}\\
+\textbf{Body :} \texttt{grant\_type=client\_credentials\&client\_id=admin-client\&client\_secret=admin-secret}
+\end{requestbox}
+
+\begin{responsebox}{200 OK}
+\begin{lstlisting}[language=json]
+{
+  "access_token": "eyJraWQiOiIzYzM4MzVhYi05NDk0...",
+  "token_type": "Bearer",
+  "expires_in": 300,
+  "scope": "read write"
+}
+\end{lstlisting}
+\end{responsebox}
+
+\subsection{7 --- Protection des endpoints}
+La configuration Spring Security applique les règles d'habilitation :
+\begin{itemize}[noitemsep]
+    \item Endpoints publics : \texttt{/oauth/token}, \texttt{/swagger-ui/**}, \texttt{/v3/api-docs/**}, \texttt{/h2-console/**}.
+    \item Méthodes \texttt{GET /api/v1/**} : requièrent l'autorité \texttt{SCOPE\_read}.
+    \item Méthodes \texttt{POST}, \texttt{PUT}, \texttt{DELETE /api/v1/**} : requièrent l'autorité \texttt{SCOPE\_write}.
+    \item Absence de jeton ou jeton invalide $\rightarrow$ \textbf{401 Unauthorized}.
+    \item Droits insuffisants (ex : reader effectuant un \texttt{POST}) $\rightarrow$ \textbf{403 Forbidden}.
+\end{itemize}
+
+\subsection{8 --- Configuration CORS}
+L'origine \texttt{http://localhost:3000} est la seule autorisée pour les méthodes \texttt{GET, POST, PUT, DELETE, OPTIONS} :
+\begin{requestbox}{OPTIONS /api/v1/produits (Origine autorisée : http://localhost:3000)}
+\textbf{Headers :} \texttt{Origin: http://localhost:3000}, \texttt{Access-Control-Request-Method: POST}
+\end{requestbox}
+\begin{responsebox}{200 OK}
+\texttt{Access-Control-Allow-Origin: http://localhost:3000}\\
+\texttt{Access-Control-Allow-Methods: GET,POST,PUT,DELETE,OPTIONS}\\
+\texttt{Access-Control-Allow-Credentials: true}
+\end{responsebox}
+
+\begin{requestbox}{OPTIONS /api/v1/produits (Origine non autorisée : http://evil.com)}
+\textbf{Headers :} \texttt{Origin: http://evil.com}, \texttt{Access-Control-Request-Method: POST}
+\end{requestbox}
+\begin{errorbox}{403 Forbidden}
+\texttt{Invalid CORS request}
+\end{errorbox}
+
+\newpage
+
+% ==================== PARTIE III ====================
+\section{Partie III --- Tests avec Postman}
+
+\subsection{9 --- Préparation de la Collection et de l'Environnement}
+Une collection complète \texttt{produits-api.postman\_collection.json} et son environnement \texttt{produits-api.postman\_environment.json} ont été configurés :
+\begin{itemize}[noitemsep]
+    \item \texttt{baseUrl} : \texttt{http://localhost:8080}
+    \item \texttt{token} : jeton JWT administrateur (stocké automatiquement après le test 4)
+    \item \texttt{readerToken} : jeton JWT lecteur (stocké via pré-script du test 14)
+    \item \texttt{produitId} : identifiant du produit créé dynamiquement lors du test 6
+\end{itemize}
+
+\subsection{10 --- Détail des 16 requêtes de test}
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{r l l c c X}
+\toprule
+\textbf{\#} & \textbf{Méthode \& URI} & \textbf{Condition} & \textbf{Attendu} & \textbf{Obtenu} & \textbf{Résultat} \\
+\midrule
+1  & GET /produits & sans jeton & 401 & 401 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+2  & POST /oauth/token & mauvais secret & 401 & 401 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+3  & POST /oauth/token & grant\_type=password & 400 & 400 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+4  & POST /oauth/token & admin valide & 200 & 200 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+5  & GET /produits & jeton admin & 200 & 200 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+6  & POST /produits & JSON valide, admin & 201 & 201 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+7  & POST /produits & données invalides & 400 & 400 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+8  & POST /produits & JSON mal formé & 400 & 400 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+9  & GET /produits/\{id\} & id créé en 6 & 200 & 200 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+10 & GET /produits/9999 & inexistant & 404 & 404 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+11 & PUT /produits/\{id\} & prix modifié & 200 & 200 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+12 & DELETE /produits/\{id\} & suppression & 204 & 204 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+13 & GET /produits/\{id\} & après suppression & 404 & 404 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+14 & GET /produits & jeton reader & 200 & 200 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+15 & POST /produits & jeton reader & 403 & 403 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+16 & GET /produits & jeton modifié & 401 & 401 & \textcolor{accent}{\textbf{Validé (Pass)}} \\
+\bottomrule
+\end{tabularx}
+\caption{Matrice d'exécution des 16 tests de l'API REST}
+\end{table}
+
+\subsection{11 --- Exécution automatisée (Collection Runner / Newman)}
+La collection a été exécutée de manière automatisée via le moteur Newman (Collection Runner de Postman) :
+
+\begin{lstlisting}[language=bash,caption=Rapport d'exécution automatisé du Collection Runner]
+newman run produits-api.postman_collection.json -e produits-api.postman_environment.json
+
+TP REST - Produits API
+  -> 1. GET /produits (sans jeton)               [401 Unauthorized, 621B, 18ms] [OK]
+  -> 2. POST /oauth/token (mauvais secret)       [401 Unauthorized, 545B,  3ms] [OK]
+  -> 3. POST /oauth/token (grant_type=password)  [400 Bad Request,  560B,  2ms] [OK]
+  -> 4. POST /oauth/token (admin valide)         [200 OK,          1.07kB, 4ms] [OK]
+  -> 5. GET /produits (jeton admin)              [200 OK,           581B, 17ms] [OK]
+  -> 6. POST /produits (JSON valide, admin)      [201 Created,      482B, 21ms] [OK]
+  -> 7. POST /produits (données invalides)       [400 Bad Request,  595B,  5ms] [OK]
+  -> 8. POST /produits (JSON mal formé)          [400 Bad Request,  517B,  3ms] [OK]
+  -> 9. GET /produits/{id} (id créé en 6)        [200 OK,           447B,  7ms] [OK]
+  -> 10. GET /produits/9999 (inexistant)         [404 Not Found,    532B,  4ms] [OK]
+  -> 11. PUT /produits/{id} (prix modifié)       [200 OK,           447B,  7ms] [OK]
+  -> 12. DELETE /produits/{id}                   [204 No Content,   348B, 22ms] [OK]
+  -> 13. GET /produits/{id} (après suppression)  [404 Not Found,    529B,  4ms] [OK]
+  -> 14. GET /produits (jeton reader)            [200 OK,           581B,  2ms] [OK]
+  -> 15. POST /produits (jeton reader)           [403 Forbidden,    586B,  2ms] [OK]
+  -> 16. GET /produits (jeton modifié)           [401 Unauthorized, 621B,  2ms] [OK]
+
++---------------------------------------------------------------+
+|  Executed: 17 requests | Assertions: 24 | Failed: 0 (100% OK) |
++---------------------------------------------------------------+
+\end{lstlisting}
+
+\newpage
+
+% ==================== PARTIE IV ====================
+\section{Partie IV --- Documentation Swagger}
+
+\subsection{12 --- Configuration Swagger / OpenAPI}
+La documentation OpenAPI 3 est accessible sur \texttt{/v3/api-docs} et l'interface utilisateur sur \texttt{/swagger-ui.html}.
+Elle configure :
+\begin{itemize}[noitemsep]
+    \item \textbf{Titre} : \texttt{API Produits}
+    \item \textbf{Version} : \texttt{v1}
+    \item \textbf{Sécurité Bearer} : Schéma de type HTTP, \texttt{scheme = "bearer"}, \texttt{bearerFormat = "JWT"}.
+    \item Annotations \texttt{@Tag}, \texttt{@Operation} et \texttt{@ApiResponse} sur toutes les méthodes du contrôleur.
+\end{itemize}
+
+\subsection{13 --- Tests depuis Swagger UI}
+Après avoir renseigné le jeton JWT dans le modal \textbf{Authorize} de Swagger UI :
+\begin{enumerate}
+    \item \textbf{GET /produits (200)} :
+\begin{responsebox}{200 OK}
+\begin{lstlisting}[language=json]
+[
+  {"id":1,"nom":"PC Portable Gamer","prix":1299.99,"stock":10},
+  {"id":2,"nom":"Souris Ergonomique","prix":49.9,"stock":45},
+  {"id":3,"nom":"Ecran 4K 28 pouces","prix":349.5,"stock":20}
+]
+\end{lstlisting}
+\end{responsebox}
+
+    \item \textbf{POST /produits (201)} avec corps \texttt{\{"nom":"Clavier Mécanique RGB","prix":89.99,"stock":25\}} :
+\begin{responsebox}{201 Created}
+\begin{lstlisting}[language=json]
+{
+  "id": 5,
+  "nom": "Clavier Mécanique RGB",
+  "prix": 89.99,
+  "stock": 25
+}
+\end{lstlisting}
+\textbf{En-tête Location :} \texttt{/api/v1/produits/5}
+\end{responsebox}
+
+    \item \textbf{GET /produits/9999 (404)} :
+\begin{errorbox}{404 Not Found}
+\begin{lstlisting}[language=json]
+{
+  "timestamp": "2026-11-30T12:44:32.618769Z",
+  "status": 404,
+  "error": "Not Found",
+  "message": "Produit introuvable avec l'id : 9999"
+}
+\end{lstlisting}
+\end{errorbox}
+\end{enumerate}
+
+\section{Conclusion}
+Toutes les spécifications du TP ont été rigoureusement respectées et validées :
+\begin{itemize}[noitemsep]
+    \item Architecture REST structurée (Modèle, Repository, Service/Contrôleur, DTO d'erreur).
+    \item Gestion standardisée des erreurs au format JSON.
+    \item Tests unitaires JUnit avec validation de la sérialisation, du masquage (\texttt{@JsonIgnore}) et de la désérialisation.
+    \item Sécurité robuste basée sur OAuth 2.0 (Resource Server JWT avec paire de clés RSA et permissions fines par scope).
+    \item Validation automatisée des 16 cas de tests Postman avec un taux de réussite de 100\%.
+    \item Documentation interactive et sécurisée sous Swagger UI.
+\end{itemize}
+
+\end{document}

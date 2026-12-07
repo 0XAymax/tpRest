@@ -1,0 +1,734 @@
+{
+  "info": {
+    "_postman_id": "c1f7b8e2-45a8-4c9b-98f1-a1b2c3d4e5f6",
+    "name": "TP REST - Produits API",
+    "description": "Collection de tests pour l'API REST de gestion des produits protégée par OAuth 2.0 (16 tests)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. GET /produits (sans jeton)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/produits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits"
+          ]
+        },
+        "description": "Doit renvoyer 401 Unauthorized car aucun jeton n'est fourni"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 401 Unauthorized\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. POST /oauth/token (mauvais secret)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "client_credentials",
+              "type": "text"
+            },
+            {
+              "key": "client_id",
+              "value": "admin-client",
+              "type": "text"
+            },
+            {
+              "key": "client_secret",
+              "value": "wrong_secret_123",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/oauth/token",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "oauth",
+            "token"
+          ]
+        },
+        "description": "Doit renvoyer 401 car le secret du client est invalide"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 401 Unauthorized\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. POST /oauth/token (grant_type=password)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "password",
+              "type": "text"
+            },
+            {
+              "key": "client_id",
+              "value": "admin-client",
+              "type": "text"
+            },
+            {
+              "key": "client_secret",
+              "value": "admin-secret",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/oauth/token",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "oauth",
+            "token"
+          ]
+        },
+        "description": "Doit renvoyer 400 Bad Request car grant_type=password n'est pas supporté"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 400 Bad Request\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. POST /oauth/token (admin valide)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "client_credentials",
+              "type": "text"
+            },
+            {
+              "key": "client_id",
+              "value": "admin-client",
+              "type": "text"
+            },
+            {
+              "key": "client_secret",
+              "value": "admin-secret",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/oauth/token",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "oauth",
+            "token"
+          ]
+        },
+        "description": "Doit renvoyer 200 OK avec le jeton JWT valable 300 secondes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "var jsonData = pm.response.json();",
+              "pm.test(\"Le jeton access_token est présent\", function () {",
+              "    pm.expect(jsonData.access_token).to.be.a('string');",
+              "});",
+              "pm.test(\"Durée de validité = 300s\", function () {",
+              "    pm.expect(jsonData.expires_in).to.eql(300);",
+              "});",
+              "pm.environment.set(\"token\", jsonData.access_token);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. GET /produits (jeton admin)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/produits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits"
+          ]
+        },
+        "description": "Doit renvoyer 200 OK avec la liste des produits"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "var jsonData = pm.response.json();",
+              "pm.test(\"La réponse est un tableau de produits\", function () {",
+              "    pm.expect(jsonData).to.be.an('array');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. POST /produits (JSON valide, admin)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nom\":\"Clavier\",\"prix\":29.9,\"stock\":15}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/produits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits"
+          ]
+        },
+        "description": "Doit renvoyer 201 Created et sauvegarder le produit"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "var jsonData = pm.response.json();",
+              "pm.test(\"Le produit créé a un id\", function () {",
+              "    pm.expect(jsonData.id).to.be.a('number');",
+              "    pm.expect(jsonData.nom).to.eql(\"Clavier\");",
+              "});",
+              "pm.environment.set(\"produitId\", jsonData.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. POST /produits (données invalides)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nom\":\"\",\"prix\":-5.0,\"stock\":-2}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/produits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits"
+          ]
+        },
+        "description": "Doit renvoyer 400 Bad Request car nom est vide, prix négatif et stock négatif"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 400 Bad Request\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "var jsonData = pm.response.json();",
+              "pm.test(\"Message d'erreur JSON présent\", function () {",
+              "    pm.expect(jsonData.status).to.eql(400);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. POST /produits (JSON mal formé)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nom\":\"Clavier\",\"prix\":,}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/produits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits"
+          ]
+        },
+        "description": "Doit renvoyer 400 Bad Request car la syntaxe JSON est invalide"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 400 Bad Request\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. GET /produits/{id} (id créé en 6)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/produits/{{produitId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits",
+            "{{produitId}}"
+          ]
+        },
+        "description": "Doit renvoyer 200 OK avec le produit créé au test 6"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "var jsonData = pm.response.json();",
+              "pm.test(\"Données du produit conformes\", function () {",
+              "    pm.expect(jsonData.nom).to.eql(\"Clavier\");",
+              "    pm.expect(jsonData.prix).to.eql(29.9);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. GET /produits/9999 (inexistant)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/produits/9999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits",
+            "9999"
+          ]
+        },
+        "description": "Doit renvoyer 404 Not Found"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 404 Not Found\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "var jsonData = pm.response.json();",
+              "pm.test(\"Structure d'erreur 404 valide\", function () {",
+              "    pm.expect(jsonData.status).to.eql(404);",
+              "    pm.expect(jsonData.error).to.eql(\"Not Found\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. PUT /produits/{id} (prix modifié)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nom\":\"Clavier\",\"prix\":39.9,\"stock\":15}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/produits/{{produitId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits",
+            "{{produitId}}"
+          ]
+        },
+        "description": "Doit renvoyer 200 OK avec le prix modifié"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "var jsonData = pm.response.json();",
+              "pm.test(\"Prix modifié à 39.9\", function () {",
+              "    pm.expect(jsonData.prix).to.eql(39.9);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. DELETE /produits/{id}",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/produits/{{produitId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits",
+            "{{produitId}}"
+          ]
+        },
+        "description": "Doit renvoyer 204 No Content et supprimer le produit"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 204 No Content\", function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. GET /produits/{id} (après suppression)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/produits/{{produitId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits",
+            "{{produitId}}"
+          ]
+        },
+        "description": "Doit renvoyer 404 Not Found car le produit a été supprimé"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 404 Not Found\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. GET /produits (jeton reader)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{readerToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/produits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits"
+          ]
+        },
+        "description": "Doit renvoyer 200 OK avec le jeton reader ayant le droit de lecture"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.sendRequest({",
+              "    url: pm.environment.get(\"baseUrl\") + '/oauth/token',",
+              "    method: 'POST',",
+              "    header: { 'Content-Type': 'application/x-www-form-urlencoded' },",
+              "    body: {",
+              "        mode: 'urlencoded',",
+              "        urlencoded: [",
+              "            { key: 'grant_type', value: 'client_credentials' },",
+              "            { key: 'client_id', value: 'reader-client' },",
+              "            { key: 'client_secret', value: 'reader-secret' }",
+              "        ]",
+              "    }",
+              "}, function (err, res) {",
+              "    if (!err && res.code === 200) {",
+              "        pm.environment.set(\"readerToken\", res.json().access_token);",
+              "    }",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. POST /produits (jeton reader)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{readerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nom\":\"Souris Gamer\",\"prix\":45.0,\"stock\":10}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/produits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits"
+          ]
+        },
+        "description": "Doit renvoyer 403 Forbidden car le reader-client n'a pas le droit d'écriture"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 403 Forbidden\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. GET /produits (jeton modifié)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}MODIFIED_INVALID_SIGNATURE"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/produits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "produits"
+          ]
+        },
+        "description": "Doit renvoyer 401 Unauthorized car la signature du jeton est invalide"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Statut attendu : 401 Unauthorized\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ]
+}
